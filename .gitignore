@@ -1,5 +1,9 @@
 # Dependencies
 /node_modules
+/.pnpm-store/
+
+# Local Obsidian settings and plugins
+/.obsidian/
 
 # Production
 /build
