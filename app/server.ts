@@ -384,11 +384,10 @@ const serve = async () => {
    * Node.js에는 DOM이 없으므로, Playwright로 헤드리스 Chromium 브라우저를 실행하여
    * Mermaid가 SVG를 생성할 수 있는 브라우저 환경을 제공합니다.
    * 개발 서버 실행 시 브라우저를 한 번만 실행하여 초기 빌드와 파일 변경 감지 재빌드에 재사용합니다.
-   *
-   * 브라우저 실행이 실패하면 Chromium이 설치되지 않은 것입니다:
-   * npx playwright install chromium
    */
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  });
 
   /**
    * mermaid-isomorphic은 내부적으로 browserType.launch()를 호출하여 브라우저를 생성합니다.
