@@ -1,4 +1,5 @@
 import { Metadata } from '../types';
+import { getPostPath } from '../utils/postPath';
 import { splitMetadataAndContent } from '../utils/splitMetadataAndContent';
 
 /**
@@ -166,9 +167,7 @@ const processMetaData = (content: string, filePath: string, blogsDir: string) =>
     }
   }
 
-  // HTML 파일 경로 생성 (blogs/ 기준 상대 경로 유지)
-  const relativePath = filePath.replace(`${blogsDir}/`, '').replace('.md', '.html');
-  parsedMetadata.filePath = `/${relativePath}`;
+  parsedMetadata.filePath = getPostPath(filePath, blogsDir);
 
   return { metadata: parsedMetadata };
 };
