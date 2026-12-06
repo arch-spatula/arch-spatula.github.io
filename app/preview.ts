@@ -2,7 +2,7 @@
 import { createServer } from 'http';
 import { readFile } from 'fs/promises';
 import { join, extname } from 'path';
-import { existsSync } from 'fs';
+import { resolveStaticFile } from './utils/resolveStaticFile';
 
 const PORT = 3000;
 
@@ -20,30 +20,15 @@ const MIME_TYPES: Record<string, string> = {
 };
 
 const preview = async () => {
+  const distDir = join(process.cwd(), 'dist');
   const server = createServer(async (req, res) => {
     try {
-      // URL에서 경로 추출 및 디코딩 (한글 파일명 지원)
-      let filePath = req.url || '/';
-      try {
-        filePath = decodeURIComponent(filePath);
-      } catch {
-        // 이미 디코딩된 경로이거나 잘못된 인코딩인 경우 그대로 사용
-      }
-
-      // 루트 경로는 index.html로
-      if (filePath === '/') {
-        filePath = '/index.html';
-      }
-
-      // dist 디렉토리 기준으로 파일 경로 생성
-      const fullPath = join(process.cwd(), 'dist', filePath);
-
-      // 파일이 존재하는지 확인
-      if (!existsSync(fullPath)) {
+      const fullPath = resolveStaticFile(distDir, req.url);
+      if (!fullPath) {
         res.writeHead(404, { 'Content-Type': 'text/html' });
         // res.end('<h1>404 - Page Not Found</h1>');
-        res.end(await readFile(join(process.cwd(), 'dist', '404.html')));
-        console.log(`❌ 404: ${filePath}`);
+        res.end(await readFile(join(distDir, '404.html')));
+        console.log(`❌ 404: ${req.url}`);
         return;
       }
 
@@ -51,7 +36,7 @@ const preview = async () => {
       const content = await readFile(fullPath);
 
       // MIME 타입 결정
-      const ext = extname(filePath);
+      const ext = extname(fullPath);
       const mimeType = MIME_TYPES[ext] || 'text/plain';
 
       // 개발 환경에 적합한 캐시 헤더 설정
@@ -67,7 +52,7 @@ const preview = async () => {
       res.writeHead(200, headers);
       res.end(content);
 
-      console.log(`✅ Served: ${filePath}`);
+      console.log(`✅ Served: ${req.url}`);
     } catch (error) {
       console.error(`❌ Error serving ${req.url}:`, error);
       res.writeHead(500, { 'Content-Type': 'text/html' });

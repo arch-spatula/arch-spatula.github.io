@@ -260,7 +260,7 @@ This is a test.`;
 
       const result = processMetaData(content, filePath, blogsDir);
 
-      expect(result.metadata.filePath).toBe('/2023-04-12.html');
+      expect(result.metadata.filePath).toBe('/2023-04-12');
     });
 
     it('should generate HTML file path for nested directories (preserving folder structure)', () => {
@@ -273,8 +273,7 @@ title: Test Post
 
       const result = processMetaData(content, filePath, nestedBlogsDir);
 
-      // 폴더 구조를 유지하므로 /2024-01-15/2024-01-15-post.html 이 됨
-      expect(result.metadata.filePath).toBe('/2024-01-15/2024-01-15-post.html');
+      expect(result.metadata.filePath).toBe('/2024-01-15/2024-01-15-post');
     });
   });
 
@@ -391,7 +390,7 @@ This is the content.`;
       expect(result.metadata.tags).toEqual(['blog', 'wanted', 'pre-on-boarding']);
       expect(result.metadata.description).toBe('원티드 과제 진행과정');
       expect(result.metadata.date).toBe('2023-04-12');
-      expect(result.metadata.filePath).toBe('/2023-04-12.html');
+      expect(result.metadata.filePath).toBe('/2023-04-12');
     });
   });
 });

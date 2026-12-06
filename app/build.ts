@@ -14,6 +14,7 @@ import { mkdirSync, writeFileSync } from 'fs';
 import { render } from './utils/templateEngine';
 import * as esbuild from 'esbuild';
 import processMetaData from './processMetaData/processMetaData';
+import { getPostPath } from './utils/postPath';
 import { splitMetadataAndContent } from './utils/splitMetadataAndContent';
 import { findBrokenImageLinks, reportBrokenImageLinks, BrokenImageLink } from './utils/imageValidator';
 import { chromium } from 'playwright';
@@ -148,10 +149,9 @@ const build = async () => {
       if (!markdownContent) {
         continue; // draft이거나 콘텐츠가 없는 경우 스킵
       }
-      // 파일 경로에서 HTML 파일 경로 생성하여 메타데이터 찾기 (폴더 구조 유지)
-      const relativePath = file.filePath.replace(`${blogsDir}/`, '').replace('.md', '.html');
-      const htmlFilePath = `/${relativePath}`;
-      const targetMetaIndex = metaJson.findIndex((meta) => meta.filePath === htmlFilePath);
+      // 글 URL로 메타데이터 찾기
+      const postPath = getPostPath(file.filePath, blogsDir);
+      const targetMetaIndex = metaJson.findIndex((meta) => meta.filePath === postPath);
       if (targetMetaIndex === -1) {
         continue;
       }
