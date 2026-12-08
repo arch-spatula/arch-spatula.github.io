@@ -14,6 +14,7 @@ import { mkdirSync, writeFileSync } from 'fs';
 import { render } from './utils/templateEngine';
 import * as esbuild from 'esbuild';
 import processMetaData from './processMetaData/processMetaData';
+import { getPostPath } from './utils/postPath';
 import { splitMetadataAndContent } from './utils/splitMetadataAndContent';
 import { findBrokenImageLinks, reportBrokenImageLinks, BrokenImageLink } from './utils/imageValidator';
 import { chromium } from 'playwright';
@@ -40,11 +41,10 @@ const build = async () => {
    * Node.js에는 DOM이 없으므로, Playwright로 헤드리스 Chromium 브라우저를 실행하여
    * Mermaid가 SVG를 생성할 수 있는 브라우저 환경을 제공합니다.
    * 빌드 전체에서 브라우저를 한 번만 실행하여 모든 마크다운 파일 처리에 재사용합니다.
-   *
-   * 브라우저 실행이 실패하면 Chromium이 설치되지 않은 것입니다:
-   * npx playwright install chromium
    */
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  });
 
   /**
    * mermaid-isomorphic은 내부적으로 browserType.launch()를 호출하여 브라우저를 생성합니다.
@@ -149,10 +149,9 @@ const build = async () => {
       if (!markdownContent) {
         continue; // draft이거나 콘텐츠가 없는 경우 스킵
       }
-      // 파일 경로에서 HTML 파일 경로 생성하여 메타데이터 찾기 (폴더 구조 유지)
-      const relativePath = file.filePath.replace(`${blogsDir}/`, '').replace('.md', '.html');
-      const htmlFilePath = `/${relativePath}`;
-      const targetMetaIndex = metaJson.findIndex((meta) => meta.filePath === htmlFilePath);
+      // 글 URL로 메타데이터 찾기
+      const postPath = getPostPath(file.filePath, blogsDir);
+      const targetMetaIndex = metaJson.findIndex((meta) => meta.filePath === postPath);
       if (targetMetaIndex === -1) {
         continue;
       }

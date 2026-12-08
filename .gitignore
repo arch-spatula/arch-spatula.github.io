@@ -1,5 +1,9 @@
 # Dependencies
 /node_modules
+/.pnpm-store/
+
+# Local Obsidian settings and plugins
+/.obsidian/
 
 # Production
 /build
@@ -39,3 +43,7 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Obsidian workspace
+/.obsidian/workspace.json
+/.obsidian/workspace-mobile.json

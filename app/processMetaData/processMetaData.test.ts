@@ -111,6 +111,24 @@ More content.
 describe('processMetaData', () => {
   const blogsDir = '/path/to/blogs';
 
+  describe('invalid tags diagnostics', () => {
+    it.each(['tags: AX', 'tags:\n  - AX\n  - 비즈니스', "tags: ['AX'"])(
+      'should report the file, invalid tags and supported format for %s',
+      (tags) => {
+        const filePath = `${blogsDir}/2026-10-03/2026-10-03.md`;
+        const content = `---\ntitle: Test\n${tags}\ndraft: true\n---\n# Content`;
+
+        expect(() => processMetaData(content, filePath, blogsDir)).toThrow(
+          `[메타데이터 오류] ${filePath}\ntags는 대괄호로 감싼 배열이어야 합니다.\n입력된 tags:\n${tags}\n올바른 형식 예시: tags: ['AX', '비즈니스']`,
+        );
+      },
+    );
+
+    it('should allow an empty tags array', () => {
+      expect(() => processMetaData('---\ntags: []\n---\n# Content', `${blogsDir}/post.md`, blogsDir)).not.toThrow();
+    });
+  });
+
   describe('date extraction from filepath', () => {
     it('should extract date from filename in YYYY-MM-DD format', () => {
       const content = `
@@ -242,7 +260,7 @@ This is a test.`;
 
       const result = processMetaData(content, filePath, blogsDir);
 
-      expect(result.metadata.filePath).toBe('/2023-04-12.html');
+      expect(result.metadata.filePath).toBe('/2023-04-12');
     });
 
     it('should generate HTML file path for nested directories (preserving folder structure)', () => {
@@ -255,8 +273,7 @@ title: Test Post
 
       const result = processMetaData(content, filePath, nestedBlogsDir);
 
-      // 폴더 구조를 유지하므로 /2024-01-15/2024-01-15-post.html 이 됨
-      expect(result.metadata.filePath).toBe('/2024-01-15/2024-01-15-post.html');
+      expect(result.metadata.filePath).toBe('/2024-01-15/2024-01-15-post');
     });
   });
 
@@ -373,7 +390,7 @@ This is the content.`;
       expect(result.metadata.tags).toEqual(['blog', 'wanted', 'pre-on-boarding']);
       expect(result.metadata.description).toBe('원티드 과제 진행과정');
       expect(result.metadata.date).toBe('2023-04-12');
-      expect(result.metadata.filePath).toBe('/2023-04-12.html');
+      expect(result.metadata.filePath).toBe('/2023-04-12');
     });
   });
 });

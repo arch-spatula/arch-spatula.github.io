@@ -16,6 +16,8 @@ import listUpImageFiles from './listUpImageFiles/listUpImageFiles';
 import readMarkdownFile from './readMarkdownFile/readMarkdownFile';
 import processMarkdownFile, { PostNavigation } from './processMarkdownFile/processMarkdownFile';
 import processMetaData from './processMetaData/processMetaData';
+import { getPostPath } from './utils/postPath';
+import { resolveStaticFile } from './utils/resolveStaticFile';
 import { splitMetadataAndContent } from './utils/splitMetadataAndContent';
 import writeHtmlFile from './writeHtmlFile/writeHtmlFile';
 import { render } from './utils/templateEngine';
@@ -153,10 +155,9 @@ const buildAll = async (reusableBrowserType: BrowserType) => {
     if (!markdownContent) {
       continue;
     }
-    // 파일 경로에서 HTML 파일 경로 생성하여 메타데이터 찾기 (폴더 구조 유지)
-    const relativePath = file.filePath.replace(`${blogsDir}/`, '').replace('.md', '.html');
-    const htmlFilePath = `/${relativePath}`;
-    const targetMetaIndex = metaJson.findIndex((meta) => meta.filePath === htmlFilePath);
+    // 글 URL로 메타데이터 찾기
+    const postPath = getPostPath(file.filePath, blogsDir);
+    const targetMetaIndex = metaJson.findIndex((meta) => meta.filePath === postPath);
     if (targetMetaIndex === -1) {
       continue;
     }
@@ -238,12 +239,10 @@ const rebuildFile = async (filePath: string, reusableBrowserType: BrowserType) =
     const brokenLinks = findBrokenImageLinks(markdownContent, filePath, blogsDir, assetDir);
     reportBrokenImageLinks(brokenLinks);
 
-    // 파일 경로에서 HTML 파일 경로 생성 (폴더 구조 유지)
-    const relativePath = filePath.replace(`${blogsDir}/`, '').replace('.md', '.html');
-    const htmlFilePath = `/${relativePath}`;
+    const postPath = getPostPath(filePath, blogsDir);
 
     // 메타데이터 업데이트
-    const existingIndex = metaJson.findIndex((meta) => meta.filePath === htmlFilePath);
+    const existingIndex = metaJson.findIndex((meta) => meta.filePath === postPath);
     if (existingIndex !== -1) {
       metaJson[existingIndex] = metadata;
     } else {
@@ -251,7 +250,7 @@ const rebuildFile = async (filePath: string, reusableBrowserType: BrowserType) =
     }
 
     // 이전/다음 글 정보 계산
-    const targetMetaIndex = metaJson.findIndex((meta) => meta.filePath === htmlFilePath);
+    const targetMetaIndex = metaJson.findIndex((meta) => meta.filePath === postPath);
     let previousPost: PostNavigation | undefined;
     let nextPost: PostNavigation | undefined;
 
@@ -284,7 +283,7 @@ const rebuildFile = async (filePath: string, reusableBrowserType: BrowserType) =
     );
     await writeHtmlFile(filePath, htmlContent, blogsDir);
 
-    console.log(`✅ Rebuilt: ${relativePath}`);
+    console.log(`✅ Rebuilt: ${postPath}`);
   } catch (error) {
     console.error(`❌ Error rebuilding ${filePath}:`, error);
   }
@@ -313,29 +312,14 @@ const watchFiles = (reusableBrowserType: BrowserType) => {
  * HTTP 서버 시작
  */
 const startServer = () => {
+  const distDir = join(process.cwd(), 'dist');
   const server = createServer(async (req, res) => {
     try {
-      // URL에서 경로 추출 및 디코딩 (한글 파일명 지원)
-      let filePath = req.url || '/';
-      try {
-        filePath = decodeURIComponent(filePath);
-      } catch {
-        // 이미 디코딩된 경로이거나 잘못된 인코딩인 경우 그대로 사용
-      }
-
-      // 루트 경로는 index.html로
-      if (filePath === '/') {
-        filePath = '/index.html';
-      }
-
-      // dist 디렉토리 기준으로 파일 경로 생성
-      const fullPath = join(process.cwd(), 'dist', filePath);
-
-      // 파일이 존재하는지 확인
-      if (!existsSync(fullPath)) {
+      const fullPath = resolveStaticFile(distDir, req.url);
+      if (!fullPath) {
         res.writeHead(404, { 'Content-Type': 'text/html' });
         res.end('<h1>404 - Page Not Found</h1>');
-        console.log(`❌ 404: ${filePath}`);
+        console.log(`❌ 404: ${req.url}`);
         return;
       }
 
@@ -343,7 +327,7 @@ const startServer = () => {
       const content = await readFile(fullPath);
 
       // MIME 타입 결정
-      const ext = extname(filePath);
+      const ext = extname(fullPath);
       const mimeType = MIME_TYPES[ext] || 'text/plain';
 
       // 개발 환경에 적합한 캐시 헤더 설정
@@ -359,7 +343,7 @@ const startServer = () => {
       res.writeHead(200, headers);
       res.end(content);
 
-      console.log(`✅ Served: ${filePath}`);
+      console.log(`✅ Served: ${req.url}`);
     } catch (error) {
       console.error(`❌ Error serving ${req.url}:`, error);
       res.writeHead(500, { 'Content-Type': 'text/html' });
@@ -384,11 +368,10 @@ const serve = async () => {
    * Node.js에는 DOM이 없으므로, Playwright로 헤드리스 Chromium 브라우저를 실행하여
    * Mermaid가 SVG를 생성할 수 있는 브라우저 환경을 제공합니다.
    * 개발 서버 실행 시 브라우저를 한 번만 실행하여 초기 빌드와 파일 변경 감지 재빌드에 재사용합니다.
-   *
-   * 브라우저 실행이 실패하면 Chromium이 설치되지 않은 것입니다:
-   * npx playwright install chromium
    */
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+  });
 
   /**
    * mermaid-isomorphic은 내부적으로 browserType.launch()를 호출하여 브라우저를 생성합니다.

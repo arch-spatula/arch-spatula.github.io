@@ -1,5 +1,6 @@
 import { join, dirname } from 'path';
 import { writeFileSync, mkdirSync } from 'fs';
+import { getPostPath } from '../utils/postPath';
 
 /**
  * HTML 파일을 dist 폴더에 저장하는 함수
@@ -10,10 +11,7 @@ import { writeFileSync, mkdirSync } from 'fs';
  * @param blogsDir - blogs 폴더의 절대 경로
  */
 const writeHtmlFile = async (filePath: string, htmlContent: string, blogsDir: string) => {
-  // blogs/ 기준 상대 경로를 유지하여 HTML 파일 경로 생성
-  const relativePath = filePath.replace(`${blogsDir}/`, '');
-  const htmlRelativePath = relativePath.replace('.md', '.html');
-  const htmlFilePath = join(process.cwd(), 'dist', htmlRelativePath);
+  const htmlFilePath = join(process.cwd(), 'dist', `${getPostPath(filePath, blogsDir)}.html`);
 
   mkdirSync(dirname(htmlFilePath), { recursive: true });
   writeFileSync(htmlFilePath, htmlContent, 'utf8');
